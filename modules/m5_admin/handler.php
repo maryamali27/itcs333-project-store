@@ -1,15 +1,28 @@
 <?php
 declare(strict_types=1);
 
-/**
- * ITCS333 Project starter — m5_admin handler (module under construction).
- * Implement the endpoints in contracts/ for your module.
- * The routing context is in $GLOBALS['__route'] ('area', 'rest', 'uri').
- * Use db() from src/db.php and the helpers in src/http.php.
- */
+$rest   = $GLOBALS['__route']['rest'] ?? '';
+$method = http_method();
+$pdo    = db();
 
-$rest = $GLOBALS['__route']['rest'] ?? '';
+function m5_require_admin(PDO $pdo): int
+{
+    if (empty($_SESSION['user_id'])) {
+        send_error(401, 'AUTH_REQUIRED');
+    }
+    $uid = (int) $_SESSION['user_id'];
 
-// TODO: implement your module's endpoints here (see contracts/).
+    $stmt = $pdo->prepare('SELECT is_admin FROM users WHERE id = ?');
+    $stmt->execute([$uid]);
+    $row = $stmt->fetch();
 
-send_error(501, 'NOT_IMPLEMENTED', ['module' => 'm5_admin', 'rest' => $rest]);
+    if (!$row || (int) $row['is_admin'] !== 1) {
+        send_error(403, 'FORBIDDEN');
+    }
+    return $uid;
+}
+
+switch (true) {
+    default:
+        send_error(404, 'NOT_FOUND');
+}
