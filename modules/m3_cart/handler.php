@@ -46,21 +46,58 @@ send_json(200, ['data'=> $data,'total'=> $total]);}if ($method === 'POST' && $re
     $stmt->execute([$product_id]);
     $product = $stmt->fetch();
     if (!$product) { send_error(404, 'PRODUCT_NOT_FOUND');}
-    $stmt=$pdo->prepare('INSERT INTO cart_items (user_id, product_id, qty)
-         VALUES(?, ?, ?)');
-    $stmt->execute([$user_id, $product_id, $qty]);
-    $id =(int) $pdo->lastInsertId();
-    $price=(float) $product['price'];
+   
+$id = db_insert_and_get_id($pdo, 'cart_items', [
+    'user_id' => $user_id,
+    'product_id' => $product_id,
+    'qty' => $qty
+]);    $price=(float) $product['price'];
     send_json(201,['id' => $id,
         'product_id' => $product_id,'qty' => $qty,
         'unit_price' => $price, 'subtotal' => $price * $qty]);}
+       
+if ($method === 'PATCH' &&
+    preg_match('#^/([0-9]+)$#', $rest, $matches)) {
+
+    $id = (int) $matches[1];
+    $body = json_body();
+    $qty = (int) ($body['qty'] ?? 0);
+
+    if ($qty < 1) {
+        send_error(422, 'VALIDATION', [
+            'fields' => ['qty' => 'must be >= 1']
+        ]);
+    }
+
+    $stmt = $pdo->prepare(
+        'SELECT cart_items.id, cart_items.product_id,
+                products.price
+         FROM cart_items
+         JOIN products ON cart_items.product_id = products.id
+         WHERE cart_items.id = ? AND cart_items.user_id = ?'
+    );
+
+    $stmt->execute([$id, $user_id]);
+    $item = $stmt->fetch();
+    if (!$item){
+        send_error(404, 'NOT_FOUND');}
+    $stmt =$pdo->prepare(
+        'UPDATE cart_items
+         SET qty = ?
+         WHERE id = ? AND user_id = ?' );
+    $stmt->execute([$qty, $id, $user_id]);
+    $price = (float) $item['price'];
+    send_json(200, [
+        'id' => $id,
+        'product_id' => (int) $item['product_id'],
+        'qty' => $qty,
+        'unit_price' => $price,
+        'subtotal' => $price * $qty ]);}
         if ($method === 'DELETE' &&
     preg_match('#^/([0-9]+)$#', $rest, $matches)) 
-   { $id = (int) $matches[1];
-    $stmt = $pdo->prepare( 'DELETE FROM cart_items
-         WHERE id = ? AND user_id = ?' );
+   {$id=(int) $matches[1];
+    $stmt = $pdo->prepare('DELETE FROM cart_items WHERE id = ? AND user_id = ?');
     $stmt->execute([$id, $user_id]);
-
     if ($stmt->rowCount()=== 0){send_error(404, 'NOT_FOUND'); } send_json(200, ['deleted' => true]);}
 send_error(404, 'NOT_FOUND');
     
