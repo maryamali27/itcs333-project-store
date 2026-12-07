@@ -14,8 +14,9 @@ $method = http_method();
 if ($rest === '/register' && $method === 'POST') {
     $data = json_body();
 
-    $username = trim((string) ($data['username'] ?? ''));
-    $password = (string) ($data['password'] ?? '');
+    // Only accept text; anything else (e.g. a list) counts as empty -> 422 "required"
+    $username = is_string($data['username'] ?? null) ? trim($data['username']) : '';
+    $password = is_string($data['password'] ?? null) ? $data['password'] : '';
     $isAdmin = $data['is_admin'] ?? 0;
 
     $fields = [];
@@ -73,8 +74,9 @@ if ($rest === '/register' && $method === 'POST') {
 if ($rest === '/login' && $method === 'POST') {
     $data = json_body();
 
-    $username = trim((string) ($data['username'] ?? ''));
-    $password = (string) ($data['password'] ?? '');
+    // Only accept text; anything else (e.g. a list) counts as empty -> 401
+    $username = is_string($data['username'] ?? null) ? trim($data['username']) : '';
+    $password = is_string($data['password'] ?? null) ? $data['password'] : '';
 
     $pdo = db();
 
