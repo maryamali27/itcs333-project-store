@@ -70,6 +70,45 @@ async function loadCatalog() {
   list.innerHTML = body.data.map((p) => column(productTile(p, categoryNames[p.category_id]))).join('');
 }
 
+// "Add to Cart" in the details sheet: send the product to the cart module (m3).
+async function addToCart(productId) {
+  const button = document.getElementById('add-to-cart');
+  const message = document.getElementById('cart-message');
+  const qty = Number(document.getElementById('cart-qty').value);
+
+  if (!Number.isInteger(qty) || qty < 1) {
+    message.textContent = 'Quantity must be at least 1.';
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = '';
+  try {
+    const res = await apiFetch('/api/cart', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ product_id: Number(productId), qty }),
+    });
+    if (!res) {
+      message.textContent = 'Cart is temporarily unavailable.';
+    } else if (res.status === 201) {
+      message.textContent = 'Product added to cart successfully!';
+    } else if (res.status === 401) {
+      message.textContent = 'Please log in first.';
+    } else if (res.status === 404) {
+      message.textContent = 'Product not found.';
+    } else if (res.status === 422) {
+      message.textContent = 'Invalid quantity.';
+    } else {
+      message.textContent = 'Could not add product to cart.';
+    }
+  } catch (error) {
+    message.textContent = 'Could not add product to cart.';
+  } finally {
+    button.disabled = false;
+  }
+}
+
 // Open the details sheet for one product.
 async function showProduct(id) {
   const res = await apiFetch('/api/catalog/products/' + encodeURIComponent(id));
@@ -86,7 +125,15 @@ async function showProduct(id) {
       <p class="eyebrow mb-2">${escapeHtml(categoryNames[p.category_id] || '')}</p>
       <h2 id="sheet-title" class="sheet-title mb-2">${escapeHtml(p.name)}</h2>
       <p class="price fs-3 mb-1">${formatPrice(p.price)}</p>
-      ${stockText(p)}`;
+      ${stockText(p)}
+      <div class="mt-4">
+        <label for="cart-qty" class="form-label">Quantity</label>
+        <input type="number" id="cart-qty" class="form-control mb-3" min="1" step="1" value="1">
+        <button type="button" id="add-to-cart" class="btn btn-primary w-100">Add to Cart</button>
+        <a href="../cart/" class="btn chip w-100 mt-2">View Cart</a>
+        <p id="cart-message" class="mt-3" role="status"></p>
+      </div>`;
+    document.getElementById('add-to-cart').addEventListener('click', () => addToCart(p.id));
   }
   if (!sheet.open) sheet.showModal();
 }
