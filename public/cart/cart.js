@@ -7,6 +7,7 @@ const list = document.getElementById('cart-list');
 const count = document.getElementById('item-count');
 const total = document.getElementById('cart-total');
 const checkout = document.getElementById('checkout-btn');
+let latestLoad = 0; // used to ignore an older loadCart() that finishes late
 
 function formatPrice(price) {
   return '$' + Number(price).toFixed(2);
@@ -56,7 +57,9 @@ function cartLine(item, name) {
 
 async function loadCart() {
   hideBanner();
+  const loadId = ++latestLoad;
   const res = await apiFetch(API);
+  if (loadId !== latestLoad) return; // a newer load has started (e.g. after Update then Remove)
 
   if (!res) {
     list.innerHTML = '';
@@ -78,6 +81,7 @@ async function loadCart() {
 
   try {
     const body = await res.json();
+    if (loadId !== latestLoad) return;
     const items = body.data || [];
 
     count.textContent = items.reduce((sum, item) => sum + Number(item.qty), 0);
@@ -97,6 +101,7 @@ async function loadCart() {
     const cards = await Promise.all(items.map(async (item) =>
       cartLine(item, await getProductName(item.product_id))
     ));
+    if (loadId !== latestLoad) return;
     list.innerHTML = cards.join('');
   } catch (error) {
     list.innerHTML = '';
