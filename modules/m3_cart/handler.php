@@ -46,11 +46,15 @@ if ($method === 'GET' && $rest === '') {
 // POST /api/cart — add a product to the cart
 if ($method === 'POST' && $rest === '') {
     $body = json_body();
-    $product_id = (int) ($body['product_id'] ?? 0);
-    $qty = (int) ($body['qty'] ?? 0);
+    // Only whole numbers are accepted (a list, text like "abc" or 2.5 gives false)
+    $product_id = filter_var($body['product_id'] ?? null, FILTER_VALIDATE_INT);
+    $qty = filter_var($body['qty'] ?? null, FILTER_VALIDATE_INT);
 
-    if ($qty < 1) {
+    if ($qty === false || $qty < 1) {
         send_error(422, 'VALIDATION', ['fields' => ['qty' => 'must be >= 1']]);
+    }
+    if ($product_id === false) {
+        send_error(422, 'VALIDATION', ['fields' => ['product_id' => 'required']]);
     }
 
     $stmt = $pdo->prepare('SELECT id, price FROM products WHERE id = ?');
@@ -80,9 +84,9 @@ if ($method === 'POST' && $rest === '') {
 if ($method === 'PATCH' && preg_match('#^/([0-9]+)$#', $rest, $matches)) {
     $id = (int) $matches[1];
     $body = json_body();
-    $qty = (int) ($body['qty'] ?? 0);
+    $qty = filter_var($body['qty'] ?? null, FILTER_VALIDATE_INT); // whole numbers only
 
-    if ($qty < 1) {
+    if ($qty === false || $qty < 1) {
         send_error(422, 'VALIDATION', ['fields' => ['qty' => 'must be >= 1']]);
     }
 
