@@ -167,6 +167,15 @@ a:hover {
   --bs-btn-active-bg: var(--cm-accent);
 }
 
+/* Red outline button (e.g. Remove): brighter red in dark mode so the text stays readable */
+[data-bs-theme="dark"] .btn-outline-danger {
+  --bs-btn-color: #ff6961;
+  --bs-btn-border-color: #ff6961;
+  --bs-btn-hover-color: #000000;
+  --bs-btn-hover-bg: #ff6961;
+  --bs-btn-hover-border-color: #ff6961;
+}
+
 /* Round 44x44 icon button (theme switch, close, shelf arrows) */
 .icon-btn {
   --bs-btn-padding-x: 0;
