@@ -54,7 +54,7 @@
 .auth-link {
     background: none;
     border: none;
-    color: var(--cm-accent);
+    color: var(--cm-link); /* link color from the theme: readable in light and dark mode */
     padding: 0;
     cursor: pointer;
 }

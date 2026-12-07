@@ -36,6 +36,12 @@ async function request(endpoint, method = "GET", data = null) {
     }
 
     const response = await fetch("/api/auth/" + endpoint, options);
+
+    // Auth module unavailable: show "Unable to connect" instead of a wrong-password message
+    if (response.status === 503) {
+        throw new Error("Auth service unavailable");
+    }
+
     const result = await response.json();
 
     return {
