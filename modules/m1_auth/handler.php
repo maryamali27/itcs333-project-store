@@ -1,5 +1,8 @@
-
 <?php
+declare(strict_types=1);
+
+// m1_auth — Auth module (Fatima). Contract: contracts/auth.md
+// Note: nothing may come before "<?php", or it is sent to the browser before the JSON.
 
 $rest = $GLOBALS['__route']['rest'] ?? '';
 $method = http_method();
@@ -151,9 +154,6 @@ if ($rest === '/me' && $method === 'GET') {
 
 
 /*
- * Unknown endpoint
+ * Unknown endpoint (or wrong method): it does not exist, so 404 like the other modules
  */
-send_error(501, 'NOT_IMPLEMENTED', [
-    'module' => 'm1_auth',
-    'rest' => $rest
-]);
+send_error(404, 'NOT_FOUND');
