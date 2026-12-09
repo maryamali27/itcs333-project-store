@@ -71,13 +71,18 @@ async function loadCatalog() {
 }
 
 // "Add to Cart" in the details sheet: send the product to the cart module (m3).
-async function addToCart(productId) {
+// `stock` is the product's stock from the catalog, so we can stop impossible quantities early.
+async function addToCart(productId, stock) {
   const button = document.getElementById('add-to-cart');
   const message = document.getElementById('cart-message');
   const qty = Number(document.getElementById('cart-qty').value);
 
   if (!Number.isInteger(qty) || qty < 1) {
     message.textContent = 'Quantity must be at least 1.';
+    return;
+  }
+  if (qty > stock) {
+    message.textContent = 'Quantity exceeds available stock.';
     return;
   }
 
@@ -128,12 +133,12 @@ async function showProduct(id) {
       ${stockText(p)}
       <div class="mt-4">
         <label for="cart-qty" class="form-label">Quantity</label>
-        <input type="number" id="cart-qty" class="form-control mb-3" min="1" step="1" value="1">
+        <input type="number" id="cart-qty" class="form-control mb-3" min="1" max="${Number(p.stock)}" step="1" value="1">
         <button type="button" id="add-to-cart" class="btn btn-primary w-100">Add to Cart</button>
         <a href="../cart/" class="btn chip w-100 mt-2">View Cart</a>
         <p id="cart-message" class="mt-3" role="status"></p>
       </div>`;
-    document.getElementById('add-to-cart').addEventListener('click', () => addToCart(p.id));
+    document.getElementById('add-to-cart').addEventListener('click', () => addToCart(p.id, Number(p.stock)));
   }
   if (!sheet.open) sheet.showModal();
 }
